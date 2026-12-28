@@ -457,18 +457,23 @@
     if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
     aiThinking = false;
     if (finished) { overlay.classList.add("hidden"); finished = false; }
-    var steps = (mode === "ai") ? (moves.length >= 2 ? 2 : 1) : 1;
-    for (var i = 0; i < steps; i++) {
-      var m = moves.pop();
-      board[m.r][m.c] = 0;
+    if (mode === "ai") {
+      // 撤掉电脑最后一步和玩家上一步；若电脑尚未落子，只撤玩家刚下的一步
+      var removed = 0;
+      while (moves.length && removed < 2) {
+        var m = moves.pop();
+        board[m.r][m.c] = 0;
+        removed++;
+        if (m.color === 1) break;
+      }
+      current = 1;  // 人机模式退回到玩家（黑棋）
+    } else {
+      var m2 = moves.pop();
+      board[m2.r][m2.c] = 0;
+      current = m2.color === 1 ? 2 : 1;
     }
     staticDirty = true;
     lastMove = moves.length ? moves[moves.length - 1] : null;
-    if (mode === "ai") {
-      current = 1;  // 人机模式退回到玩家（黑棋）
-    } else {
-      current = moves.length ? (moves[moves.length - 1].color === 1 ? 2 : 1) : 1;
-    }
     stepsEl.textContent = moves.length;
     refreshTurn(); draw(performance.now());
     saveGame();
