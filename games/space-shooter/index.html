@@ -80,8 +80,9 @@
 
   var SAVE_KEY = "space-shooter";
   var saved = window.GameSave ? GameSave.load(SAVE_KEY, null) : null;
-  var bestScore = saved && saved.bestScore > 0 ? Math.floor(saved.bestScore) : 0;
-  var bestWave = saved && saved.bestWave > 0 ? Math.floor(saved.bestWave) : 0;
+  function safeBest(v) { return (typeof v === "number" && isFinite(v) && v > 0) ? Math.floor(v) : 0; }
+  var bestScore = saved ? safeBest(saved.bestScore) : 0;
+  var bestWave = saved ? safeBest(saved.bestWave) : 0;
 
   var W=0,H=0,dpr=1,scale=1;
   var state="menu", quizPaused=false, lastT=0, raf=0;

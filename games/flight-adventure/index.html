@@ -548,7 +548,10 @@
   let bestScore = 0;
   function loadBest() {
     const s = (window.GameSave && GameSave.load(SAVE_KEY, null)) || null;
-    if (s) bestScore = +s.best || 0;
+    if (s) {
+      const b = Number(s.best);
+      bestScore = (isFinite(b) && b > 0) ? Math.floor(b) : 0;
+    }
     renderBest();
   }
   function renderBest() {

@@ -128,8 +128,10 @@
     // 存档历史最高分/最远距离
     if(window.GameSave){
       var bestS=Math.floor(score),bestD=Math.floor(distance);
-      var rec=GameSave.load(SAVE_KEY,{score:0,distance:0});
-      GameSave.save(SAVE_KEY,{score:Math.max(bestS,rec.score||0),distance:Math.max(bestD,rec.distance||0)});
+      var rec=GameSave.load(SAVE_KEY,{score:0,distance:0})||{};
+      var oldS=(typeof rec.score==="number"&&isFinite(rec.score)&&rec.score>0)?Math.floor(rec.score):0;
+      var oldD=(typeof rec.distance==="number"&&isFinite(rec.distance)&&rec.distance>0)?Math.floor(rec.distance):0;
+      GameSave.save(SAVE_KEY,{score:Math.max(bestS,oldS),distance:Math.max(bestD,oldD)});
     }
     setTimeout(function(){
       ovEmoji.innerHTML='<span data-icon="dizzy"></span>';
@@ -312,8 +314,8 @@
   }
   // 启动：显示历史最佳（刷新不丢记录）
   if(window.GameSave){
-    var rec=GameSave.load(SAVE_KEY,{score:0,distance:0});
-    if((rec.score||0)>0||(rec.distance||0)>0){
+    var rec=GameSave.load(SAVE_KEY,{score:0,distance:0})||{};
+    if((typeof rec.score==="number"&&isFinite(rec.score)&&rec.score>0)||(typeof rec.distance==="number"&&isFinite(rec.distance)&&rec.distance>0)){
       document.getElementById("ovMsg").innerHTML="左右拖动你的赛车，躲开迎面来的车！<br>捡金币能加分，开得越远越厉害～<br><b style='color:#ffb703'>历史最佳 "+Math.floor(rec.score)+" 分 · "+Math.floor(rec.distance)+" 米</b>";
     }
   }

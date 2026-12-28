@@ -575,9 +575,12 @@
   }
   function _applySave() {
     var s = _load();
-    if (s && (s.level > 1 || s.score > 0)) {
-      state.level = Math.max(1, s.level || 1);
-      state.score = s.score || 0;
+    if (!s || typeof s !== "object") return;
+    var lvl = (typeof s.level === "number" && isFinite(s.level) && s.level >= 1) ? Math.min(1000000, Math.floor(s.level)) : 1;
+    var sc = (typeof s.score === "number" && isFinite(s.score) && s.score >= 0) ? Math.floor(s.score) : 0;
+    if (lvl > 1 || sc > 0) {
+      state.level = lvl;
+      state.score = sc;
       // 与升级逻辑保持一致：初始上限 15，每级 +3，封顶 70
       state.maxMonsters = Math.min(15 + (state.level - 1) * 3, 70);
       updateHUD();

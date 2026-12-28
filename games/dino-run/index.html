@@ -99,8 +99,9 @@
 
   var SAVE_KEY = "dino-run";
   var saved = window.GameSave ? GameSave.load(SAVE_KEY, null) : null;
-  var bestScore = saved && saved.bestScore > 0 ? Math.floor(saved.bestScore) : 0;
-  var bestDistance = saved && saved.bestDistance > 0 ? Math.floor(saved.bestDistance) : 0;
+  function safeBest(v) { return (typeof v === "number" && isFinite(v) && v > 0) ? Math.floor(v) : 0; }
+  var bestScore = saved ? safeBest(saved.bestScore) : 0;
+  var bestDistance = saved ? safeBest(saved.bestDistance) : 0;
 
   var W = 0, H = 0, dpr = 1, groundY = 0, scale = 1;
   var state = "menu"; // menu | playing | over
