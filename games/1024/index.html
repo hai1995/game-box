@@ -223,8 +223,8 @@
     if (moved) {
       updateScore();
       spawn();
-      saveGame();
       checkState();
+      saveGame();
     }
   }
   function hasBig() {
@@ -272,7 +272,10 @@
       for (var r = 0; r < SIZE; r++) {
         for (var c = 0; c < SIZE; c++) {
           var v = flat ? g[r * SIZE + c] : (g[r] && Array.isArray(g[r]) ? g[r][c] : undefined);
-          if (typeof v === "number" && isFinite(v) && v >= 2) { makeTile(r, c, v); restored++; }
+          // 只接受 2 的整数次幂，避免损坏存档写入非法数值导致合并逻辑异常
+          if (typeof v === "number" && isFinite(v) && v >= 2 && v <= 1073741824 && Math.pow(2, Math.round(Math.log(v) / Math.LN2)) === v) {
+            makeTile(r, c, v); restored++;
+          }
         }
       }
       // 当前局分数与状态也尽量保留（成就的一部分），棋盘降级不连累成绩
@@ -283,6 +286,8 @@
     if (score > best) { best = score; bestEl.textContent = best; try { localStorage.setItem("gb1024best", String(best)); } catch (e) {} }
     // 确实没有可恢复的格子才补两个新块，避免空棋盘卡死
     if (restored === 0) { spawn(); spawn(); }
+    // 恢复出的棋盘若已无可移动步，立即给出结算提示，避免卡死
+    else if (!canMove()) checkState();
     if (fresh && window.GameSave) GameSave.clear(SAVE_KEY);
   }
 
