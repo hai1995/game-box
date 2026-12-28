@@ -456,7 +456,22 @@
   });
   bombBtn.addEventListener("pointerdown",function(e){e.stopPropagation();});
   bombBtn.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();useBomb();});
-  window.addEventListener("resize",function(){resize();buildItems();});
+  window.addEventListener("resize",function(){
+    var oldW=W, oldH=H;
+    resize();
+    if(state==="playing" && oldW>0 && oldH>0){
+      // 游戏中缩放窗口时按比例迁移物品位置，避免重建物品导致进度丢失/刷物品
+      var sx=W/oldW, sy=H/oldH;
+      for(var i=0;i<items.length;i++){
+        var it=items[i];
+        if(it.got) continue;
+        it.x=clamp(it.x*sx, 40*scale+it.r, W-40*scale-it.r);
+        it.y=clamp(it.y*sy, groundY+70*scale+it.r, H-40*scale-it.r);
+      }
+    } else {
+      buildItems();
+    }
+  });
   document.getElementById("startBtn").addEventListener("click",start);
   document.addEventListener("visibilitychange",function(){if(!document.hidden)lastT=performance.now();});
 
