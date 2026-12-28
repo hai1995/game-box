@@ -178,7 +178,7 @@
       if (!Array.isArray(g[r]) || g[r].length !== C) return false;
       for (var c = 0; c < C; c++) {
         var v = g[r][c];
-        if (v !== null && (typeof v !== "number" || v % 1 !== 0 || v < 0 || v >= FRUIT_SVG.length)) return false;
+        if (typeof v !== "number" || v % 1 !== 0 || v < 0 || v >= FRUIT_SVG.length) return false;
       }
     }
     return true;
@@ -202,17 +202,20 @@
     return false;
   }
   function buildGrid() {
-    grid = [];
-    for (var r = 0; r < R; r++) {
-      grid[r] = [];
-      for (var c = 0; c < C; c++) {
-        var v, tries = 0;
-        do { v = randFruit(); tries++; }
-        while (wouldMatch(r, c, v) && tries < 40);
-        grid[r][c] = v;
+    // 循环重试而不是递归，避免极端情况下递归耗尽调用栈
+    for (var attempt = 0; attempt < 50; attempt++) {
+      grid = [];
+      for (var r = 0; r < R; r++) {
+        grid[r] = [];
+        for (var c = 0; c < C; c++) {
+          var v, tries = 0;
+          do { v = randFruit(); tries++; }
+          while (wouldMatch(r, c, v) && tries < 40);
+          grid[r][c] = v;
+        }
       }
+      if (hasPossible()) return;
     }
-    if (!hasPossible()) buildGrid();
   }
   function renderAll(fresh) {
     for (var r = 0; r < R; r++) for (var c = 0; c < C; c++) {
@@ -412,6 +415,7 @@
       steps = (typeof saved.steps === "number" && isFinite(saved.steps) && saved.steps >= 0) ? saved.steps : STEPS;
       scoreEl.textContent = score; stepsEl.textContent = steps;
       barEl.style.width = Math.min(100, score / TARGET * 100) + "%";
+      if (!hasPossible()) buildGrid();   // 修复无解存档，避免恢复后无法继续消除
       renderAll({});
     } else {
       buildGrid(); renderAll({});
