@@ -171,15 +171,34 @@
     });
   }
 
+  function isInt(v, lo, hi) { return typeof v === "number" && isFinite(v) && v % 1 === 0 && v >= lo && v <= hi; }
   function validSave(s) {
-    return s && Array.isArray(s.grid) &&
-      typeof s.level === "number" && s.level >= 1 &&
-      typeof s.cols === "number" && typeof s.rows === "number" &&
-      s.grid.length === s.rows && Array.isArray(s.grid[0]) && s.grid[0].length === s.cols &&
-      typeof s.px === "number" && typeof s.py === "number" &&
-      s.px >= 0 && s.py >= 0 && s.px < s.cols && s.py < s.rows &&
-      typeof s.steps === "number" && s.steps >= 0 &&
-      s.grid[s.py] && s.grid[s.py][s.px] === 0;
+    if (!s || typeof s !== "object" || !Array.isArray(s.grid)) return false;
+    if (!isInt(s.level, 1, 1000000) || !isInt(s.cols, 3, 201) || !isInt(s.rows, 3, 201)) return false;
+    if (!isInt(s.px, 0, s.cols - 1) || !isInt(s.py, 0, s.rows - 1) || !isInt(s.steps, 0, 1e9)) return false;
+    if (s.grid.length !== s.rows) return false;
+    for (var y = 0; y < s.rows; y++) {
+      var row = s.grid[y];
+      if (!Array.isArray(row) || row.length !== s.cols) return false;
+      for (var x = 0; x < s.cols; x++) if (row[x] !== 0 && row[x] !== 1) return false;
+    }
+    var tx = s.cols - 2, ty = s.rows - 2;
+    if (s.grid[s.py][s.px] !== 0 || s.grid[1][1] !== 0 || s.grid[ty][tx] !== 0) return false;
+    // 确认当前位置能走到终点，避免损坏存档恢复出无解迷宫
+    var seen = {}, q = [[s.px, s.py]];
+    seen[s.py * s.cols + s.px] = 1;
+    while (q.length) {
+      var cur = q.shift(), cx = cur[0], cy = cur[1];
+      if (cx === tx && cy === ty) return true;
+      var dirs = [[0,-1],[0,1],[-1,0],[1,0]];
+      for (var i = 0; i < dirs.length; i++) {
+        var nx = cx + dirs[i][0], ny = cy + dirs[i][1], k = ny * s.cols + nx;
+        if (nx >= 0 && nx < s.cols && ny >= 0 && ny < s.rows && !seen[k] && s.grid[ny][nx] === 0) {
+          seen[k] = 1; q.push([nx, ny]);
+        }
+      }
+    }
+    return false;
   }
 
   function restoreLevel(s) {
