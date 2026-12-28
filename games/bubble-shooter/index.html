@@ -102,7 +102,7 @@
   var particles = [];
   var aimAngle = -Math.PI/2;
   var score=0, best=0, muted=false, over=false, won=false, quizPaused=false;
-  var audioCtx=null, lastT=0, raf=0, firing=false;
+  var audioCtx=null, lastT=0, raf=0, firing=false, endTimer=null;
   var bgGrad=null, spriteCache={}, SPRITE_SCALE=2;   // 背景渐变 & 泡泡精灵缓存
 
   function load(){ var s=window.GameSave?GameSave.load(SAVE_KEY,null):null;
@@ -149,6 +149,7 @@
     drawNext();
   }
   function newGame(){
+    if(endTimer){ clearTimeout(endTimer); endTimer=null; }
     initGrid(); score=0; over=false; won=false; bubbles=[]; particles=[];
     shooter.color=Math.floor(Math.random()*COLORS.length);
     nextColor=Math.floor(Math.random()*COLORS.length);
@@ -167,12 +168,15 @@
     var best=null, bd=1e9;
     for(var r=0;r<ROWS;r++)for(var c=0;c<grid[r].length;c++){
       if(grid[r][c]!==-1) continue;
-      // 必须有邻居（顶部或已占用球）
-      var hasNeighbor = (r===0) ||
-        (grid[r-1] && grid[r-1][c]!==undefined && grid[r-1][c]!==-1) ||
-        (c>0 && grid[r][c-1]!==-1) ||
-        (c<grid[r].length-1 && grid[r][c+1]!==-1) ||
-        (grid[r+1] && grid[r+1][c]!==undefined && grid[r+1][c]!==-1);
+      // 必须有邻居（顶部或已占用球），按六边形邻接判断
+      var hasNeighbor = (r===0);
+      if(!hasNeighbor){
+        var odd=r%2, dirs=odd?[[0,-1],[0,1],[-1,0],[-1,1],[1,0],[1,1]]:[[0,-1],[0,1],[-1,-1],[-1,0],[1,-1],[1,0]];
+        for(var k=0;k<dirs.length;k++){
+          var nr=r+dirs[k][0], nc=c+dirs[k][1];
+          if(nr>=0&&nr<ROWS&&grid[nr]&&grid[nr][nc]!==undefined&&grid[nr][nc]!==-1){hasNeighbor=true;break;}
+        }
+      }
       if(!hasNeighbor) continue;
       var cc=cellCenter(r,c), d=(cc.x-x)*(cc.x-x)+(cc.y-y)*(cc.y-y);
       if(d<bd){bd=d;best={r:r,c:c};}
@@ -241,9 +245,9 @@
     if(score>best){best=score;save();}
     refreshHud();
     document.getElementById("ovTitle").textContent=winFlag?"全部消除！":"游戏结束";
-    document.getElementById("ovIcon");
     document.getElementById("ovText").textContent=(winFlag?"清空了所有泡泡，太棒了！":"泡泡堆到底啦")+"　本局 "+score+" 分"+(score>=best?"　🎉 新纪录！":"");
-    setTimeout(function(){overlay.classList.remove("hidden");},350);
+    if(endTimer) clearTimeout(endTimer);
+    endTimer=setTimeout(function(){ endTimer=null; overlay.classList.remove("hidden"); },350);
   }
   function physics(){
     var speed=9;
