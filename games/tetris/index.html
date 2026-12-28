@@ -121,11 +121,11 @@
   var SHAPES = [
     { c:"#00d2d3", s:[ [[0,1],[1,1],[2,1],[3,1]], [[1,0],[1,1],[1,2],[1,3]] ] }, // I
     { c:"#ffc312", s:[ [[0,0],[1,0],[0,1],[1,1]] ] },                              // O
-    { c:"#12cbc4", s:[ [[1,0],[0,1],[1,1],[2,1]], [[1,0],[1,1],[2,1],[2,2]] ] }, // T (简化2态)
-    { c:"#f79f1f", s:[ [[0,0],[0,1],[1,1],[2,1]], [[1,0],[2,0],[1,1],[1,2]] ] }, // L
-    { c:"#3b5bdb", s:[ [[2,0],[0,1],[1,1],[2,1]], [[1,0],[1,1],[2,1],[2,2]] ] }, // J
-    { c:"#0fb9b1", s:[ [[1,0],[2,0],[0,1],[1,1]], [[1,0],[1,1],[2,1],[2,2]] ] }, // S
-    { c:"#e84118", s:[ [[0,0],[1,0],[1,1],[2,1]], [[2,0],[1,1],[2,1],[1,2]] ] }  // Z
+    { c:"#12cbc4", s:[ [[1,0],[0,1],[1,1],[2,1]], [[0,0],[0,1],[1,1],[0,2]], [[0,0],[1,0],[2,0],[1,1]], [[1,0],[0,1],[1,1],[1,2]] ] }, // T
+    { c:"#f79f1f", s:[ [[0,0],[0,1],[1,1],[2,1]], [[0,0],[1,0],[0,1],[0,2]], [[0,0],[1,0],[2,0],[2,1]], [[1,0],[1,1],[0,2],[1,2]] ] }, // L
+    { c:"#3b5bdb", s:[ [[2,0],[0,1],[1,1],[2,1]], [[0,0],[0,1],[0,2],[1,2]], [[0,0],[1,0],[2,0],[0,1]], [[0,0],[1,0],[1,1],[1,2]] ] }, // J
+    { c:"#0fb9b1", s:[ [[1,0],[2,0],[0,1],[1,1]], [[0,0],[0,1],[1,1],[1,2]] ] }, // S
+    { c:"#e84118", s:[ [[0,0],[1,0],[1,1],[2,1]], [[1,0],[0,1],[1,1],[0,2]] ] }  // Z
   ];
   var grid = [], cur = null, next = null;
   var score = 0, best = 0, lines = 0, level = 1, muted = false;
@@ -170,7 +170,9 @@
     var full=[];
     for(var r=0;r<ROWS;r++){ var ok=true; for(var c=0;c<COLS;c++) if(!grid[r][c]){ok=false;break;} if(ok)full.push(r); }
     if(!full.length) return 0;
-    for(var f=0;f<full.length;f++){ grid.splice(full[f],1); var nr=[]; for(var c2=0;c2<COLS;c2++) nr[c2]=0; grid.unshift(nr); }
+    // 从下往上删除整行，避免删掉上面的行后把下面待删行的下标挤偏
+    for(var f=full.length-1;f>=0;f--) grid.splice(full[f],1);
+    for(var f2=0;f2<full.length;f2++){ var nr=[]; for(var c2=0;c2<COLS;c2++) nr[c2]=0; grid.unshift(nr); }
     var pts=[0,100,300,500,800]; score+=pts[full.length]||800;
     lines+=full.length; level=Math.floor(lines/10)+1; dropInterval=Math.max(100,700-(level-1)*60);
     restartTimer(); sfxClear(full.length); refreshHud();
@@ -189,14 +191,16 @@
   function restartTimer(){ if(dropTimer)clearInterval(dropTimer); dropTimer=setInterval(step,dropInterval); }
   function gameOver(){
     over=true; running=false; if(dropTimer)clearInterval(dropTimer);
-    if(score>best){ best=score; save(); }
+    var isNewRecord=score>best;
+    if(isNewRecord){ best=score; save(); }
     refreshHud();
     document.getElementById("ovTitle").textContent="游戏结束";
-    document.getElementById("ovText").textContent="本局得分 "+score+" 分 · 消除 "+lines+" 行"+(score>=best?"　🎉 新纪录！":"");
+    document.getElementById("ovText").textContent="本局得分 "+score+" 分 · 消除 "+lines+" 行"+(isNewRecord?"　🎉 新纪录！":"");
     overlay.classList.remove("hidden");
   }
   function newGame(){
     grid=emptyGrid(); score=0; lines=0; level=1; dropInterval=700; over=false; paused=false;
+    document.getElementById("btnPause").textContent="⏸";
     cur=randShape(); next=randShape(); overlay.classList.add("hidden");
     running=true; refreshHud(); drawNext(); draw(); restartTimer();
   }
