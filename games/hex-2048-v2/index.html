@@ -640,6 +640,7 @@
       document.getElementById("ovTitle").textContent = "棋盘满啦！";
       document.getElementById("ovText").textContent = "这次得了 " + score + " 分，你真棒！";
       overlay.classList.remove("hidden");
+      saveGame();
     }
   }
 
@@ -693,10 +694,12 @@
   function reset(fresh) {
     gen++; // 作废进行中的飞行/合并/滑行回调，避免重开后串局
     var saved = fresh ? null : (window.GameSave ? GameSave.load(SAVE_KEY, null) : null);
-    score = saved ? (saved.score || 0) : 0;
-    swapLeft = saved && typeof saved.swapLeft === "number" ? saved.swapLeft : 5;
-    hammerLeft = saved && typeof saved.hammerLeft === "number" ? saved.hammerLeft : 3;
-    finished = saved ? !!saved.finished : false;
+    function isInt(v, lo, hi) { return typeof v === "number" && isFinite(v) && v % 1 === 0 && v >= lo && v <= hi; }
+    function isTileVal(v) { return typeof v === "number" && isFinite(v) && v >= 1 && v <= 1e12 && v % 1 === 0 && Math.pow(2, Math.round(Math.log(v) / Math.LN2)) === v; }
+    score = saved && isInt(saved.score, 0, 1e12) ? saved.score : 0;
+    swapLeft = saved && isInt(saved.swapLeft, 0, 99) ? saved.swapLeft : 5;
+    hammerLeft = saved && isInt(saved.hammerLeft, 0, 99) ? saved.hammerLeft : 3;
+    finished = false; // 结束态由恢复后的棋盘重新判定，避免隐藏结算弹层后卡死
     busy = false; quizPaused = false; hammerMode = false;
     scoreEl.textContent = String(score);
     swapN.textContent = swapLeft; hammerN.textContent = hammerLeft;
@@ -704,20 +707,26 @@
     hintEl.textContent = "点空格放下当前块 · 3 个相同数字相连合成 4 倍 · 每次落子会随机增块或炸块！";
     swapBtn.classList.toggle("dim", swapLeft <= 0); hammerBtn.classList.toggle("dim", hammerLeft <= 0);
     hammerBtn.classList.remove("armed");
-    queue = saved && saved.queue && saved.queue.length ? saved.queue.slice() : [];
+    queue = [];
+    if (saved && Array.isArray(saved.queue)) {
+      for (var qi = 0; qi < saved.queue.length && queue.length < QUEUE_LEN; qi++) {
+        if (NEXT_POOL.indexOf(saved.queue[qi]) >= 0) queue.push(saved.queue[qi]);
+      }
+    }
     fillQueue();
-    selected = saved && typeof saved.selected === "number" ? Math.min(saved.selected, queue.length - 1) : 0;
-    if (selected < 0) selected = 0;
+    selected = saved && isInt(saved.selected, 0, queue.length - 1) ? saved.selected : 0;
     renderQueue();
     var temp = document.querySelectorAll(".fly-ball,.ripple,.slide-hex,.float-score,.boom,.gain-pop,.event-banner");
     for (var t = 0; t < temp.length; t++) if (temp[t].parentNode) temp[t].parentNode.removeChild(temp[t]);
     for (var i = 0; i < cells.length; i++) {
-      cells[i].val = saved && saved.vals && i < saved.vals.length ? (saved.vals[i] || 0) : 0;
-      cells[i].moved = !!(saved && saved.moves && saved.moves[i]);
+      var vv = saved && Array.isArray(saved.vals) ? saved.vals[i] : 0;
+      cells[i].val = isTileVal(vv) ? vv : 0;
+      cells[i].moved = !!(saved && Array.isArray(saved.moves) && saved.moves[i] && cells[i].val > 0);
       paint(cells[i]);
       cells[i].el.classList.remove("pull", "merging", "flash", "hammer", "moving", "charged");
       cells[i].el.style.removeProperty("--dx"); cells[i].el.style.removeProperty("--dy");
     }
+    checkEnd(); // 损坏/满盘存档恢复后立即给出结算弹层
     if (fresh && window.GameSave) GameSave.clear(SAVE_KEY);
   }
 
