@@ -212,6 +212,7 @@
 
   /* ---------- 状态 ---------- */
   var cfg = {}, opened = false, elapsed = 0, current = null, mask = null, timer = null;
+  var questionSeq = 0;               // 题目版本号，用于作废上一题的延时回调
   /* 练习模式状态 */
   var practice = false;              // 是否处于练习模式
   var practiceCfg = {};             // 练习模式配置
@@ -262,6 +263,7 @@
   function renderCurrentQuestion() {
     var maker = QUESTION_TYPES[Math.floor(Math.random() * QUESTION_TYPES.length)];
     current = maker();
+    questionSeq++;
     answeredCurrent = false;
     document.getElementById("gqTitle").textContent = current.title;
     document.getElementById("gqQ").textContent = current.text;
@@ -319,10 +321,16 @@
     var inp = document.getElementById("gqInput");
     if (!inp || inp.disabled) return;
     var raw = String(inp.value).trim();
+    var msg = document.getElementById("gqMsg");
     if (raw === "") {                 // 还没输入，提示一下
-      var msg = document.getElementById("gqMsg");
       msg.style.color = "#EF6C00";
       msg.textContent = "先输入一个数字哦～";
+      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      return;
+    }
+    if (!/^\d{1,6}$/.test(raw)) {     // 只接受非负整数，避免 1.5 / 1e2 被 parseInt 误判
+      msg.style.color = "#EF6C00";
+      msg.textContent = "请输入整数数字哦～";
       inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
       return;
     }
@@ -362,7 +370,9 @@
       if (typeof cfg.onReward === "function") cfg.onReward();
       var items = document.getElementById("gqOpts").children;
       for (var i = 0; i < items.length; i++) items[i].disabled = true;
+      var mySeq = questionSeq;
       setTimeout(function () {
+        if (!opened || mySeq !== questionSeq) return; // 已切题/关闭弹窗，作废旧回调
         if (practice) { renderCurrentQuestion(); }  // 练习模式：自动出下一题
         else { close(); }
       }, 1200);
