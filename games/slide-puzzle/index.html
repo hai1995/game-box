@@ -165,19 +165,31 @@
     var saved = fresh ? null : (window.GameSave ? GameSave.load(SAVE_KEY, null) : null);
     var valid = saved && saved.tiles && saved.tiles.length === 9;
     if (valid) {
-      // 必须是 0~8 各出现恰好一次的完整排列，否则永远无解
+      // 必须是 0~8 各出现恰好一次的完整排列，且逆序数为偶数（3x3 可解条件），否则永远无解
       var seen = [false, false, false, false, false, false, false, false, false];
       for (var i = 0; i < 9; i++) {
         var v = saved.tiles[i];
-        if (typeof v !== "number" || v < 0 || v > 8 || seen[v]) { valid = false; break; }
+        if (typeof v !== "number" || v % 1 !== 0 || v < 0 || v > 8 || seen[v]) { valid = false; break; }
         seen[v] = true;
+      }
+      if (valid) {
+        var inv = 0;
+        for (var a = 0; a < 9; a++) for (var b = a + 1; b < 9; b++) {
+          if (saved.tiles[a] && saved.tiles[b] && saved.tiles[a] > saved.tiles[b]) inv++;
+        }
+        if (inv % 2 !== 0) valid = false;
       }
     }
     if (valid) {
       tiles = saved.tiles.slice();
-      steps = saved.steps || 0;
-      elapsed = saved.elapsed || 0;
+      steps = (typeof saved.steps === "number" && isFinite(saved.steps) && saved.steps >= 0) ? Math.floor(saved.steps) : 0;
+      elapsed = (typeof saved.elapsed === "number" && isFinite(saved.elapsed) && saved.elapsed >= 0) ? Math.floor(saved.elapsed) : 0;
       finished = !!saved.finished;
+      // 只有棋盘确实复原时才认为已完成，避免损坏存档卡在结算态
+      if (finished) {
+        for (var k = 0; k < 8; k++) if (tiles[k] !== k + 1) { finished = false; break; }
+        if (tiles[8] !== 0) finished = false;
+      }
     } else {
       shuffle(); steps = 0; elapsed = 0; finished = false;
     }
@@ -185,6 +197,7 @@
     render();
     if (finished) {
       overlay.classList.remove("hidden");
+      document.getElementById("ovText").textContent = "你用了 " + steps + " 步、" + fmt(elapsed) + " 排好了，太棒啦！";
       if (timer) { clearInterval(timer); timer = null; }
     } else {
       overlay.classList.add("hidden");
