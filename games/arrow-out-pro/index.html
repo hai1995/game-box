@@ -150,8 +150,35 @@
   function getGenCache() {
     if (genCache) return genCache;
     genCache = {};
-    try { genCache = JSON.parse(localStorage.getItem(GEN_CACHE_KEY) || "{}") || {}; } catch (e) { genCache = {}; }
+    try {
+      var raw = JSON.parse(localStorage.getItem(GEN_CACHE_KEY) || "{}");
+      if (raw && typeof raw === "object" && !Array.isArray(raw)) genCache = raw;
+    } catch (e) {}
     return genCache;
+  }
+  function validLevelData(data) {
+    if (!data || typeof data !== "object") return false;
+    var r = data.r, c = data.c, t = data.t, a = data.a;
+    if (typeof r !== "number" || r % 1 !== 0 || r < 1 || r > 500) return false;
+    if (typeof c !== "number" || c % 1 !== 0 || c < 1 || c > 500) return false;
+    if (typeof t !== "number" || t % 1 !== 0 || t < 1 || t > 3600) return false;
+    if (!Array.isArray(a) || !a.length || a.length > r * c) return false;
+    var used = {};
+    for (var i = 0; i < a.length; i++) {
+      if (typeof a[i] !== "string") return false;
+      var p = a[i].split(",");
+      if (p.length < 3 || p.length % 2 === 0) return false;
+      var dir = Number(p[0]);
+      if (dir % 1 !== 0 || dir < 0 || dir >= DIRS.length) return false;
+      for (var j = 1; j < p.length; j += 2) {
+        var rr = Number(p[j]), cc = Number(p[j + 1]);
+        if (rr % 1 !== 0 || cc % 1 !== 0 || rr < 0 || rr >= r || cc < 0 || cc >= c) return false;
+        var key = rr * c + cc;
+        if (used[key]) return false;
+        used[key] = 1;
+      }
+    }
+    return true;
   }
   function cacheGen(n, data) {
     var cache = getGenCache();
@@ -163,6 +190,7 @@
     try { localStorage.setItem(GEN_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
   }
   function decodeLevel(data) {
+    if (!validLevelData(data)) return null;
     var arrows = data.a.map(function (s) {
       var p = s.split(",").map(Number), cells = [];
       for (var i = 1; i < p.length; i += 2) cells.push([p[i], p[i + 1]]);
@@ -173,22 +201,32 @@
   function loadLevel(n, done) {
     // 成人版：从第 1 关起全部走运行时生成器，无预生成入门关
     var cached = getGenCache()[n];
-    if (cached) { done(decodeLevel(cached)); return; }
+    if (cached) {
+      var cd = decodeLevel(cached);
+      if (cd) { done(cd); return; }
+      delete getGenCache()[n];                     // 缓存已损坏，丢弃后重新生成
+    }
     // 让 loading 先绘制一帧，再同步生成（大盘面约 200ms）
     setTimeout(function () {
-      var data = null;
+      var data = null, lv = null;
       try { data = window.ArrowLevelGen && ArrowLevelGen.generate(n); } catch (e) {}
-      if (!data) { done(null); return; }
+      if (data) lv = decodeLevel(data);
+      if (!lv) { done(null); return; }
       cacheGen(n, data);
-      done(decodeLevel(data));
+      done(lv);
     }, 20);
   }
 
+  var loadSeq = 0;
   function startLevel(n) {
+    var seq = ++loadSeq;
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    started = false; running = false; quizPaused = false; won = false; lost = false;
     level = Math.max(1, Math.floor(n));
     loading.classList.remove("hidden");
     hideOverlay();
     loadLevel(level, function (data) {
+      if (seq !== loadSeq) return;
       if (!data) { toast("关卡载入失败，请重试"); loading.classList.add("hidden"); return; }
       board = data;
       occ = new Int32Array(board.r * board.c).fill(-1);
@@ -199,9 +237,9 @@
       lives = 3; timeLeft = board.t; bonusTime = 0; streak = 0;
       started = false; running = false; won = false; lost = false; quizPaused = false;
       flying = []; flash = null; shake = null;
-      zoom = 1; panX = 0; panY = 0; // 换关复位视图，从全貌开始
       try { localStorage.setItem("gb-arrow-pro-level", String(level)); } catch (e) {} // 存储不可用不影响关卡加载
       resize();
+      resetView(); // 换关复位视图，按 fitZoom 展示全貌
       syncHud();
       loading.classList.add("hidden");
     });
@@ -430,7 +468,7 @@
     }, 1000);
   }
   function onTap(e) {
-    if (!board || won || lost || quizPaused) return;
+    if (!board || !loading.classList.contains("hidden") || won || lost || quizPaused) return;
     var rect = cv.getBoundingClientRect();
     var pt = e.touches && e.touches[0] ? e.touches[0] : e;
     var x = pt.clientX - rect.left, y = pt.clientY - rect.top;
