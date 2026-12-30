@@ -58,6 +58,12 @@ games/
 ├── little-train/    # 小火车呜呜开（3D 无限列车）
 │   ├── README.md
 │   └── index.html
+├── pixel-mecha/     # 像素机甲·钢铁对决（复古像素格斗 / 人机与双人）
+│   ├── README.md
+│   ├── index.html   # 街机外框、菜单、触屏操作区
+│   ├── style.css    # 霓虹街机主题与响应式布局
+│   ├── game.js      # 像素渲染、关节动画、战斗规则、AI、合成音频
+│   └── cover.png    # 封面截图
 ├── memory-match/    # 动物记忆翻翻乐
 ├── fruit-slash/     # 水果切切乐（4~7 岁切水果，划动切开+连击+果汁特效）
 ├── 1024/            # 1024 数字合并

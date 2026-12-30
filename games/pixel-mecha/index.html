@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#080714">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>像素机甲 · 钢铁对决</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../theme.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="home-btn" href="../../" aria-label="返回主页" title="返回主页">🏠</a>
+
+<div class="top-tools">
+  <button type="button" id="pauseBtn" class="tool-btn hidden" aria-label="暂停战斗" title="暂停 (Esc)">Ⅱ</button>
+  <button type="button" id="soundBtn" class="tool-btn" aria-label="开关声音" title="开关声音">♪</button>
+</div>
+
+<main class="arcade" id="arcade">
+  <div class="stage" id="stage">
+    <div class="screen" id="screen">
+      <canvas id="cv" width="320" height="180" aria-label="像素机甲对战画面"></canvas>
+      <div class="crt" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <p class="key-hint" id="keyHint"></p>
+
+  <div class="touch hidden" id="touch" aria-label="触屏操作区">
+    <div class="pad pad-left">
+      <button type="button" class="tbtn move" data-act="left" aria-label="向左移动">◀<small>A / ←</small></button>
+      <button type="button" class="tbtn move" data-act="right" aria-label="向右移动">▶<small>D / →</small></button>
+      <button type="button" class="tbtn jump" data-act="jump" aria-label="跳跃">跳<small>W / ↑</small></button>
+    </div>
+    <div class="pad pad-right">
+      <button type="button" class="tbtn guard" data-act="guard" aria-label="防御">盾<small>K</small></button>
+      <button type="button" class="tbtn attack" data-act="attack" aria-label="攻击">攻击<small>J</small></button>
+      <button type="button" class="tbtn special" id="specialBtn" data-act="special" aria-label="必杀技">必杀<small>L</small></button>
+    </div>
+  </div>
+</main>
+
+<div class="overlay" id="overlay">
+  <section class="card menu-card" id="menuCard">
+    <header class="hero">
+      <div class="eyebrow">PIXEL MECHA CLASH // 机甲格斗</div>
+      <h1><span class="t-red">像素机甲</span><span class="dot">·</span><span class="t-blue">钢铁对决</span></h1>
+      <p class="sub">两台钢铁巨兽，一块霓虹擂台。三局两胜，用重拳与光刃决出最强机甲！</p>
+    </header>
+
+    <div class="option-row">
+      <div class="field">
+        <span class="label">对战模式</span>
+        <div class="seg" id="modeSeg">
+          <button type="button" class="seg-btn active" data-mode="cpu">人机对战</button>
+          <button type="button" class="seg-btn" data-mode="2p">双人对战</button>
+        </div>
+      </div>
+      <div class="field" id="diffField">
+        <span class="label">电脑强度</span>
+        <div class="seg" id="diffSeg">
+          <button type="button" class="seg-btn active" data-diff="normal">普通</button>
+          <button type="button" class="seg-btn" data-diff="hard">困难</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pick-head">
+      <span class="label">选择你的机体</span>
+      <span class="pick-note" id="pickNote">电脑会自动使用另一台机体</span>
+    </div>
+    <div class="mech-grid" id="mechGrid">
+      <button type="button" class="mech-card active" data-mech="blaze" aria-pressed="true">
+        <span class="pick-tag">已选</span>
+        <canvas class="portrait" id="portrait-blaze" width="112" height="112" aria-hidden="true"></canvas>
+        <span class="mech-info">
+          <span class="mech-title"><b class="m-red">赤焰</b><em>BLAZE</em></span>
+          <span class="mech-role">重装铁拳 · 高耐久近战</span>
+          <span class="stats">
+            <span class="stat"><i>耐久</i><b><u style="width:100%"></u></b></span>
+            <span class="stat"><i>速度</i><b><u style="width:46%"></u></b></span>
+            <span class="stat"><i>力量</i><b><u style="width:100%"></u></b></span>
+          </span>
+          <span class="mech-special">必杀：<strong>熔核爆裂</strong> · 前方大范围火焰冲击</span>
+        </span>
+      </button>
+      <button type="button" class="mech-card" data-mech="volt" aria-pressed="false">
+        <span class="pick-tag">已选</span>
+        <canvas class="portrait" id="portrait-volt" width="112" height="112" aria-hidden="true"></canvas>
+        <span class="mech-info">
+          <span class="mech-title"><b class="m-blue">苍蓝</b><em>VOLT</em></span>
+          <span class="mech-role">疾风雷刃 · 高速连斩</span>
+          <span class="stats">
+            <span class="stat"><i>耐久</i><b><u style="width:78%"></u></b></span>
+            <span class="stat"><i>速度</i><b><u style="width:100%"></u></b></span>
+            <span class="stat"><i>力量</i><b><u style="width:70%"></u></b></span>
+          </span>
+          <span class="mech-special">必杀：<strong>瞬雷闪</strong> · 高速突进雷电斩</span>
+        </span>
+      </button>
+    </div>
+
+    <div class="tips" id="tips"></div>
+
+    <div class="start-row">
+      <div class="records" id="records">最高连胜 <b>0</b> · 累计胜利 <b>0</b></div>
+      <button type="button" class="px-btn primary" id="startBtn">开始对战</button>
+    </div>
+  </section>
+
+  <section class="card result-card hidden" id="resultCard">
+    <div class="eyebrow" id="resEyebrow">MATCH COMPLETE</div>
+    <div class="res-emblem" id="resEmblem" aria-hidden="true"></div>
+    <h2 class="res-title" id="resTitle">胜利</h2>
+    <p class="res-sub" id="resSub"></p>
+    <div class="scoreboard">
+      <div class="sb-side"><b id="resNameL">赤焰</b><span id="resWinsL">2</span></div>
+      <div class="sb-vs">VS</div>
+      <div class="sb-side"><b id="resNameR">苍蓝</b><span id="resWinsR">0</span></div>
+    </div>
+    <div class="res-stats" id="resStats"></div>
+    <div class="btn-row">
+      <button type="button" class="px-btn primary" id="againBtn">再战一场</button>
+      <button type="button" class="px-btn ghost" id="backBtn">返回整备</button>
+    </div>
+  </section>
+</div>
+
+<div class="overlay pause-layer hidden" id="pauseLayer">
+  <div class="card pause-card">
+    <div class="eyebrow">PAUSED</div>
+    <h2 class="res-title" style="color:#ffe071">战斗暂停</h2>
+    <p class="res-sub">喘口气，调整好状态再上擂台。</p>
+    <div class="btn-row column">
+      <button type="button" class="px-btn primary" id="resumeBtn">继续战斗</button>
+      <button type="button" class="px-btn ghost" id="restartBtn">重新开始本场</button>
+      <button type="button" class="px-btn ghost" id="quitBtn">返回整备</button>
+    </div>
+  </div>
+</div>
+
+<script src="../../icons.js"></script>
+<script src="../../quiz.js"></script>
+<script src="../../save.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
